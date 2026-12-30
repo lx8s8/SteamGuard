@@ -15,6 +15,10 @@ import type {
   ImportPreview,
   ImportReplacement,
   QrImportProgress,
+  DesktopQrCapabilities,
+  CapturedImage,
+  CaptureRegionSnapshot,
+  UpdateInfo,
   LoginResult,
   Confirmation,
   MarketResult,
@@ -115,6 +119,20 @@ export const api = {
   discardPreview: (previewId: string) =>
     call<void>("import_discard", { previewId }),
   importCameraSupported: () => call<boolean>("import_camera_supported"),
+  qrDesktopCapabilities: () =>
+    call<DesktopQrCapabilities>("qr_desktop_capabilities"),
+  qrPickImages: (multiple = true) =>
+    call<CapturedImage[]>("qr_pick_images", { multiple }),
+  qrReadClipboardImage: () =>
+    call<CapturedImage | null>("qr_read_clipboard_image"),
+  qrCaptureScreens: () => call<CapturedImage[]>("qr_capture_screens"),
+  qrCaptureRegion: () => call<CapturedImage | null>("qr_capture_region"),
+  qrCaptureSnapshot: () => call<CaptureRegionSnapshot>("qr_capture_snapshot"),
+  qrCaptureFinish: (x: number, y: number, width: number, height: number) =>
+    call<void>("qr_capture_finish", { x, y, width, height }),
+  qrCaptureCancel: () => call<void>("qr_capture_cancel"),
+  updateCheck: () => call<UpdateInfo>("update_check"),
+  updateCached: () => call<UpdateInfo | null>("update_cached"),
   commit: (previewId: string, replacements?: ImportReplacement[]) =>
     call<void>("import_commit", { previewId, replacements }),
   avatarFromWebsite: (website: string) => call<string>("avatar_from_website", { website }),

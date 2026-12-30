@@ -1,27 +1,61 @@
 import { t as translate } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Camera, ImagePlus, RotateCcw, ScanLine, X } from "lucide-react";
+import {
+  Camera,
+  ClipboardPaste,
+  Crop,
+  ImagePlus,
+  LoaderCircle,
+  Monitor,
+  RotateCcw,
+  ScanLine,
+  X,
+} from "lucide-react";
 import { api, errorText } from "./api";
-import type { ImportPreview, QrImportProgress } from "./types";
+import type {
+  CapturedImage,
+  DesktopQrCapabilities,
+  ImportPreview,
+  QrImportProgress,
+} from "./types";
 
 let activeCameraOwner: symbol | null = null;
+
+async function readBrowserClipboardImages(): Promise<File[]> {
+  if (!navigator.clipboard?.read) return [];
+  const items = await navigator.clipboard.read();
+  const files: File[] = [];
+  for (const item of items) {
+    const imageType = item.types.find((type) => type.startsWith("image/"));
+    if (!imageType) continue;
+    const blob = await item.getType(imageType);
+    files.push(new File([blob], "clipboard.png", { type: imageType }));
+  }
+  return files;
+}
 
 export function QrImportPanel({
   onPreview,
   onDirectCommit,
+  initialFiles,
 }: {
   onPreview: (preview: ImportPreview) => void;
   onDirectCommit?: (previewId: string) => Promise<void>;
+  initialFiles?: File[];
 }) {
   const [payloads, setPayloads] = useState<string[]>([]);
   const [progress, setProgress] = useState<QrImportProgress | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState("");
+  const [dragOver, setDragOver] = useState(false);
   const [camera, setCamera] = useState<"native" | "desktop" | null>(null);
   const [nativeCamera, setNativeCamera] = useState<boolean | null>(null);
+  const [desktopCaps, setDesktopCaps] = useState<DesktopQrCapabilities | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -30,6 +64,12 @@ export function QrImportPanel({
   const scanningNative = useRef(false);
   const cancelNative = useRef<(() => Promise<void>) | null>(null);
   const cameraOwner = useRef(Symbol());
+  const payloadsRef = useRef<string[]>([]);
+  const busyRef = useRef(false);
+  const initialHandled = useRef(false);
+  payloadsRef.current = payloads;
+  busyRef.current = busy;
+
   const stop = () => {
     abort.current?.abort();
     stream.current?.getTracks().forEach((track) => track.stop());
@@ -44,6 +84,7 @@ export function QrImportPanel({
       document.body.classList.remove("qr-camera-active");
     }
   };
+
   useEffect(() => {
     let live = true;
     void api
@@ -54,6 +95,12 @@ export function QrImportPanel({
       .catch(() => {
         if (live) setNativeCamera(false);
       });
+    void api
+      .qrDesktopCapabilities()
+      .then((caps) => {
+        if (live && caps && typeof caps.supported === "boolean") setDesktopCaps(caps);
+      })
+      .catch(() => {});
     const hidden = () => {
       if (document.visibilityState === "hidden") stop();
     };
@@ -67,11 +114,13 @@ export function QrImportPanel({
       document.removeEventListener("visibilitychange", hidden);
     };
   }, []);
+
   const add = async (codes: string[], epoch: number) => {
-    const next = [...new Set([...payloads, ...codes])];
+    const current = payloadsRef.current;
+    const next = [...new Set([...current, ...codes])];
     if (!codes.length)
       throw new Error(translate("未找到验证器二维码，请靠近二维码或裁剪图片后重试"));
-    if (next.length === payloads.length) {
+    if (next.length === current.length) {
       setMessage(translate("这张二维码已经收集，请切换到下一张。"));
       return;
     }
@@ -84,12 +133,38 @@ export function QrImportPanel({
     if (previewId.current && previewId.current !== result.preview?.previewId)
       void api.discardPreview(previewId.current).catch(() => {});
     previewId.current = result.preview?.previewId ?? null;
+    payloadsRef.current = next;
     setPayloads(next);
     setProgress(result);
     setMessage(
       result.duplicateCodes ? translate("已忽略重复的二维码。") : translate("二维码已在本机识别。"),
     );
+    requestAnimationFrame(() => {
+      progressRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
   };
+
+  const decodeCaptured = async (
+    items: CapturedImage[],
+    epoch: number,
+    allowEmptyItems: boolean,
+    emptyMessage: string,
+  ) => {
+    const { readQrBase64 } = await import("./qr-reader");
+    const codes: string[] = [];
+    for (const item of items) {
+      if (epoch !== generation.current) return;
+      const found = await readQrBase64(item.dataBase64, item.mime);
+      if (!found.length && !allowEmptyItems) {
+        throw new Error(emptyMessage);
+      }
+      codes.push(...found);
+    }
+    if (epoch !== generation.current) return;
+    if (!codes.length) throw new Error(emptyMessage);
+    await add(codes, epoch);
+  };
+
   const images = async (files: File[]) => {
     if (!files.length) return;
     if (files.length > 128) {
@@ -98,6 +173,7 @@ export function QrImportPanel({
     }
     const epoch = generation.current;
     setBusy(true);
+    setBusyLabel(translate("正在识别二维码…"));
     setError("");
     setMessage("");
     try {
@@ -116,15 +192,187 @@ export function QrImportPanel({
     } catch (e) {
       if (epoch === generation.current) setError(errorText(e));
     } finally {
-      if (epoch === generation.current) setBusy(false);
+      if (epoch === generation.current) {
+        setBusy(false);
+        setBusyLabel("");
+      }
     }
   };
+
+  const pickImages = async () => {
+    if (!desktopCaps?.nativeFilePicker) {
+      picker.current?.click();
+      return;
+    }
+    const epoch = generation.current;
+    setBusy(true);
+    setBusyLabel(translate("正在识别二维码…"));
+    setError("");
+    setMessage("");
+    try {
+      const selected = await api.qrPickImages(true);
+      if (epoch !== generation.current || !selected.length) return;
+      await decodeCaptured(
+        selected,
+        epoch,
+        false,
+        translate("有图片未找到验证器二维码，请重新选择清晰的二维码图片"),
+      );
+    } catch (e) {
+      if (epoch === generation.current) setError(errorText(e));
+    } finally {
+      if (epoch === generation.current) {
+        setBusy(false);
+        setBusyLabel("");
+      }
+    }
+  };
+
+  const captureRegion = async () => {
+    const epoch = generation.current;
+    setBusy(true);
+    setBusyLabel(translate("请框选屏幕上的二维码…"));
+    setError("");
+    setMessage("");
+    try {
+      const shot = await api.qrCaptureRegion();
+      if (epoch !== generation.current || !shot) return;
+      setBusyLabel(translate("正在识别二维码…"));
+      await decodeCaptured(
+        [shot],
+        epoch,
+        false,
+        translate("所选区域未找到验证器二维码，请重新框选清晰的二维码"),
+      );
+    } catch (e) {
+      if (epoch === generation.current) setError(errorText(e));
+    } finally {
+      if (epoch === generation.current) {
+        setBusy(false);
+        setBusyLabel("");
+      }
+    }
+  };
+
+  const scanScreens = async () => {
+    const epoch = generation.current;
+    setBusy(true);
+    setBusyLabel(translate("正在扫描屏幕二维码…"));
+    setError("");
+    setMessage("");
+    try {
+      const shots = await api.qrCaptureScreens();
+      if (epoch !== generation.current || !shots.length) return;
+      setBusyLabel(translate("正在识别二维码…"));
+      await decodeCaptured(
+        shots,
+        epoch,
+        true,
+        translate("当前屏幕未找到验证器二维码，请确保二维码清晰可见或改用框选截图"),
+      );
+    } catch (e) {
+      if (epoch === generation.current) setError(errorText(e));
+    } finally {
+      if (epoch === generation.current) {
+        setBusy(false);
+        setBusyLabel("");
+      }
+    }
+  };
+
+  const pasteClipboardImage = async () => {
+    const epoch = generation.current;
+    setBusy(true);
+    setBusyLabel(translate("正在识别剪贴板图片…"));
+    setError("");
+    setMessage("");
+    try {
+      if (desktopCaps?.clipboardImage) {
+        const shot = await api.qrReadClipboardImage();
+        if (epoch !== generation.current) return;
+        if (!shot) {
+          throw new Error(translate("剪贴板中没有图片，请先截图或复制二维码图片"));
+        }
+        await decodeCaptured(
+          [shot],
+          epoch,
+          false,
+          translate("剪贴板图片未找到验证器二维码，请重新截图后重试"),
+        );
+        return;
+      }
+      const files = await readBrowserClipboardImages();
+      if (epoch !== generation.current) return;
+      if (!files.length) {
+        throw new Error(translate("剪贴板中没有图片，请先截图或复制二维码图片"));
+      }
+      const { readQrImage } = await import("./qr-reader");
+      const codes: string[] = [];
+      for (const file of files) {
+        const found = await readQrImage(file);
+        codes.push(...found);
+      }
+      if (!codes.length) {
+        throw new Error(translate("剪贴板图片未找到验证器二维码，请重新截图后重试"));
+      }
+      await add(codes, epoch);
+    } catch (e) {
+      if (epoch === generation.current) setError(errorText(e));
+    } finally {
+      if (epoch === generation.current) {
+        setBusy(false);
+        setBusyLabel("");
+      }
+    }
+  };
+
+  // 从主界面粘贴或拖入二维码图片拉起弹窗时自动识别。
+  useEffect(() => {
+    if (!initialFiles?.length || initialHandled.current) return;
+    initialHandled.current = true;
+    void images(initialFiles);
+  }, [initialFiles]);
+
+  // 弹窗打开期间支持直接按 Cmd+V / Ctrl+V 粘贴二维码截图或 OTP 链接。
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      if (busyRef.current) return;
+      const imageFiles = Array.from(event.clipboardData?.items ?? [])
+        .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+        .map((item) => item.getAsFile())
+        .filter((file): file is File => file !== null);
+      if (imageFiles.length) {
+        event.preventDefault();
+        void images(imageFiles);
+        return;
+      }
+      const text = event.clipboardData?.getData("text/plain")?.trim() ?? "";
+      if (/^otpauth(?:-migration)?:\/\//i.test(text)) {
+        event.preventDefault();
+        const epoch = generation.current;
+        setBusy(true);
+        setError("");
+        setMessage("");
+        void add([text], epoch)
+          .catch((e) => {
+            if (epoch === generation.current) setError(errorText(e));
+          })
+          .finally(() => {
+            if (epoch === generation.current) setBusy(false);
+          });
+      }
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, []);
+
   const scan = async () => {
     const epoch = generation.current;
     const controller = new AbortController();
     abort.current = controller;
     activeCameraOwner = cameraOwner.current;
     setBusy(true);
+    setBusyLabel("");
     setError("");
     setMessage("");
     let timedOut = false;
@@ -182,7 +430,7 @@ export function QrImportPanel({
             height: { ideal: 720 },
           },
         });
-        // A permission prompt can resolve after the user closes the scanner.
+        // 权限授权框可能在用户关闭扫描器后才返回。
         void pendingMedia
           .then((late) => {
             if (controller.signal.aborted)
@@ -192,7 +440,7 @@ export function QrImportPanel({
         const media = await Promise.race([pendingMedia, cancelled]);
         if (controller.signal.aborted) return;
         stream.current = media;
-        // Wait for React to attach the video element before starting the stream.
+        // 等待 React 挂载 video 元素后再启动画面播放。
         await new Promise<void>((resolve) =>
           requestAnimationFrame(() => resolve()),
         );
@@ -265,16 +513,56 @@ export function QrImportPanel({
       if (epoch === generation.current) {
         setCamera(null);
         setBusy(false);
+        setBusyLabel("");
       }
     }
   };
+
+  const canDirectCommit = !!(
+    onDirectCommit &&
+    progress?.complete &&
+    progress.preview &&
+    (progress.preview.canCommit ?? progress.preview.tokens.length > 0)
+  );
+  const showDesktopCapture = !!(desktopCaps?.supported && !nativeCamera);
+
   return (
-    <section className="qr-import" aria-label={translate("扫码导入令牌")}>
-      <p className="dialog-intro">{translate("Google Authenticator：转移账号 → 导出账号。按顺序或乱序扫描这次导出的所有二维码，收齐后统一导入。也支持其他验证器的标准 OTP 设置码。")}</p>
+    <section
+      className={`qr-import${dragOver ? " drag-over" : ""}`}
+      aria-label={translate("扫码导入令牌")}
+      onDragEnter={(e) => {
+        if (busy) return;
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+          setDragOver(true);
+        }
+      }}
+      onDragOver={(e) => {
+        if (busy) return;
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+          if (!dragOver) setDragOver(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setDragOver(false);
+      }}
+      onDrop={(e) => {
+        if (busy) return;
+        e.preventDefault();
+        setDragOver(false);
+        const files = Array.from(e.dataTransfer.files ?? []);
+        if (files.length) void images(files);
+      }}
+    >
+      <p className="dialog-intro">
+        {translate("支持标准 OTP 二维码与 Google Authenticator 导出码。多张 Google 导出码按顺序或乱序收齐后统一导入。")}
+      </p>
       <input
         ref={picker}
         type="file"
-        accept="image/*"
+        accept="image/*,.svg,.heic,.heif,.avif,.tif,.tiff"
         multiple
         className="visually-hidden"
         aria-label={translate("选择二维码图片")}
@@ -285,8 +573,31 @@ export function QrImportPanel({
         }}
       />
       <div className="qr-import-actions">
+        {showDesktopCapture && desktopCaps.regionCapture && (
+          <button
+            type="button"
+            className="button primary"
+            disabled={busy}
+            onClick={() => void captureRegion()}
+          >
+            <Crop size={18} />
+            {translate("框选截图")}
+          </button>
+        )}
+        {showDesktopCapture && desktopCaps.screenScan && (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={() => void scanScreens()}
+          >
+            <Monitor size={18} />
+            {translate("扫描屏幕")}
+          </button>
+        )}
         <button
-          className="button primary"
+          type="button"
+          className={`button ${showDesktopCapture && desktopCaps.regionCapture ? "secondary" : "primary"}`}
           disabled={busy || nativeCamera === null}
           onClick={() => void scan()}
         >
@@ -294,17 +605,41 @@ export function QrImportPanel({
           {payloads.length ? translate("继续扫码") : translate("打开相机扫码")}
         </button>
         <button
+          type="button"
           className="button secondary"
           disabled={busy}
-          onClick={() => picker.current?.click()}
+          onClick={() => void pickImages()}
         >
-          <ImagePlus size={18} />{translate("选择二维码图片")}</button>
+          <ImagePlus size={18} />
+          {translate("选择二维码图片")}
+        </button>
+        {(showDesktopCapture || typeof navigator !== "undefined" && !!navigator.clipboard?.read) && (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={() => void pasteClipboardImage()}
+          >
+            <ClipboardPaste size={18} />
+            {translate("粘贴截图")}
+          </button>
+        )}
       </div>
-      <p className="form-hint">{translate("可一次选择多张图片，也能读取一张图片中的多个码。Google 多张二维码请使用同一次导出的全部图片。")}</p>
+      <p className="form-hint">
+        {translate("支持拖放或直接粘贴截图（Ctrl/Cmd+V），也可一次选择多张图片或读取单图中的多个码。")}
+      </p>
+      {busy && busyLabel && (
+        <p className="qr-busy-status" role="status">
+          <LoaderCircle size={15} className="spin" />
+          <span>{busyLabel}</span>
+        </p>
+      )}
       {camera === "desktop" && (
         <div className="qr-camera-preview">
           <video ref={video} autoPlay playsInline muted aria-label={translate("相机预览")} />
-          <button className="button secondary" onClick={stop}>{translate("停止扫描")}</button>
+          <button type="button" className="button secondary" onClick={stop}>
+            {translate("停止扫描")}
+          </button>
         </div>
       )}
       {camera === "native" &&
@@ -318,28 +653,43 @@ export function QrImportPanel({
               <h2>{translate("扫描验证器二维码")}</h2>
               <p>
                 {progress?.source === "google"
-                  ? translate("已收集 {{received}}/{{expected}} 张，请切换到下一张", { received: progress.received, expected: progress.expected })
+                  ? translate("已收集 {{received}}/{{expected}} 张，请切换到下一张", {
+                      received: progress.received,
+                      expected: progress.expected,
+                    })
                   : translate("将二维码放入取景框")}
               </p>
             </div>
             <div className="qr-camera-frame">
               <ScanLine size={36} />
             </div>
-            <button className="button secondary" onClick={stop}>
-              <X size={20} />{translate("停止扫描")}</button>
+            <button type="button" className="button secondary" onClick={stop}>
+              <X size={20} />
+              {translate("停止扫描")}
+            </button>
           </div>,
           document.body,
         )}
       {progress && (
-        <div className="qr-import-progress" role="status">
+        <div ref={progressRef} className="qr-import-progress" role="status">
           <strong>
             {progress.source === "google"
-              ? translate("Google 导出：已收集 {{received}}/{{expected}} 张", { received: progress.received, expected: progress.expected })
+              ? translate("Google 导出：已收集 {{received}}/{{expected}} 张", {
+                  received: progress.received,
+                  expected: progress.expected,
+                })
               : translate("已收集 {{received}} 张 OTP 二维码", { received: progress.received })}
           </strong>
-          <p>{translate("识别到 {{tokenCount}} 个令牌{{value2}}", { tokenCount: progress.tokenCount, value2: progress.complete
-              ? translate("，可以预览并确认导入。")
-              : translate("，还缺第 {{value1}} 张，请继续扫描。", { value1: progress.missing.join("、") }) })}</p>
+          <p>
+            {translate("识别到 {{tokenCount}} 个令牌{{value2}}", {
+              tokenCount: progress.tokenCount,
+              value2: progress.complete
+                ? translate("，可以预览并确认导入。")
+                : translate("，还缺第 {{value1}} 张，请继续扫描。", {
+                    value1: progress.missing.join("、"),
+                  }),
+            })}
+          </p>
           {progress.source === "google" && (
             <progress
               value={progress.received}
@@ -361,6 +711,7 @@ export function QrImportPanel({
       )}
       <div className="modal-actions">
         <button
+          type="button"
           className="button secondary"
           disabled={busy || !payloads.length}
           onClick={() => {
@@ -369,15 +720,19 @@ export function QrImportPanel({
             if (previewId.current)
               void api.discardPreview(previewId.current).catch(() => {});
             previewId.current = null;
+            payloadsRef.current = [];
             setPayloads([]);
             setProgress(null);
             setError("");
             setMessage("");
           }}
         >
-          <RotateCcw size={16} />{translate("清空本次收集")}</button>
+          <RotateCcw size={16} />
+          {translate("清空本次收集")}
+        </button>
         <button
-          className={`button ${onDirectCommit && progress?.complete && progress.preview?.canCommit !== false && !progress.preview?.replacementSources?.length ? "secondary" : "primary"}`}
+          type="button"
+          className={`button ${canDirectCommit ? "secondary" : "primary"}`}
           disabled={busy || !progress?.complete || !progress.preview}
           onClick={() => {
             if (progress?.preview) {
@@ -385,13 +740,16 @@ export function QrImportPanel({
               onPreview(progress.preview);
             }
           }}
-        >{translate("预览令牌")}</button>
-        {onDirectCommit && progress?.complete && progress.preview && (progress.preview.canCommit ?? progress.preview.tokens.length > 0) && !progress.preview.replacementSources?.length && (
+        >
+          {translate("预览令牌")}
+        </button>
+        {canDirectCommit && (
           <button
+            type="button"
             className="button primary"
             disabled={busy}
             onClick={async () => {
-              const id = progress.preview?.previewId;
+              const id = progress?.preview?.previewId;
               if (!id) return;
               setBusy(true);
               setError("");
@@ -404,7 +762,9 @@ export function QrImportPanel({
                 setBusy(false);
               }
             }}
-          >{translate("直接导入")}</button>
+          >
+            {translate("直接导入")}
+          </button>
         )}
       </div>
     </section>

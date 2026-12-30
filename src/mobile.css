@@ -333,6 +333,12 @@ html {
     width: 23px;
     height: 23px;
   }
+  .mobile-nav > button .nav-update-dot {
+    position: absolute;
+    top: 10px;
+    right: calc(50% - 17px);
+    margin-left: 0;
+  }
   .mobile-nav > button.active::before {
     content: "";
     position: absolute;

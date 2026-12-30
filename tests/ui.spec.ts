@@ -3102,3 +3102,165 @@ test("bundled exchanges, wallets, brokers and categories search, filter and auto
     await expect(card.getByLabel(expected, { exact: true })).toBeVisible();
   }
 });
+
+test("transparent PNG, white-on-transparent PNG and SVG standard OTP QR images decode reliably", async ({ page }) => {
+  const transparentDark = await QRCode.toBuffer(ordinaryQr, {
+    width: 320,
+    margin: 4,
+    color: { dark: "#000000ff", light: "#00000000" },
+  });
+  const transparentLight = await QRCode.toBuffer(ordinaryQr, {
+    width: 320,
+    margin: 0,
+    color: { dark: "#ffffffff", light: "#00000000" },
+  });
+  const svgMarkup = await QRCode.toString(ordinaryQr, { type: "svg", margin: 2 });
+
+  for (const fixture of [
+    { name: "transparent-dark.png", mimeType: "image/png", buffer: transparentDark },
+    { name: "transparent-light.png", mimeType: "image/png", buffer: transparentLight },
+    { name: "standard-otp.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svgMarkup, "utf8") },
+  ]) {
+    const panel = await openQrImport(page);
+    await panel.getByLabel("选择二维码图片", { exact: true }).setInputFiles(fixture);
+    await expect(panel).toContainText("已收集 1 张 OTP 二维码");
+    await expect(panel.getByRole("button", { name: "直接导入", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "关闭", exact: true }).click();
+  }
+});
+
+test("desktop screenshot region, screen scan, clipboard image and native picker decode standard OTP QR codes", async ({ page }) => {
+  const qrPngBase64 = (await QRCode.toBuffer(ordinaryQr, { width: 360, margin: 4 })).toString("base64");
+  const blankPngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAR0lEQVR4nO3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgaQgAAAa3m32QAAAAASUVORK5CYII=";
+  await page.addInitScript(
+    ({ qrBase64, blankBase64 }) => {
+      const bridge = (window as any).__TAURI_INTERNALS__;
+      const original = bridge.invoke;
+      let regionCalls = 0;
+      let clipboardCalls = 0;
+      bridge.invoke = async (command: string, args: any = {}) => {
+        if (command === "qr_desktop_capabilities") {
+          return {
+            supported: true,
+            screenScan: true,
+            regionCapture: true,
+            clipboardImage: true,
+            nativeFilePicker: true,
+          };
+        }
+        if (command === "qr_capture_region") {
+          regionCalls += 1;
+          if (regionCalls === 1) return null; // 模拟用户按 Esc 取消框选。
+          return { name: "region.png", mime: "image/png", dataBase64: qrBase64 };
+        }
+        if (command === "qr_capture_screens") {
+          return [
+            { name: "screen-1.png", mime: "image/png", dataBase64: blankBase64 },
+            { name: "screen-2.png", mime: "image/png", dataBase64: qrBase64 },
+          ];
+        }
+        if (command === "qr_read_clipboard_image") {
+          clipboardCalls += 1;
+          if (clipboardCalls === 1) return null;
+          return { name: "clipboard.png", mime: "image/png", dataBase64: qrBase64 };
+        }
+        if (command === "qr_pick_images") {
+          return [{ name: "picked.png", mime: "image/png", dataBase64: qrBase64 }];
+        }
+        return original(command, args);
+      };
+    },
+    { qrBase64: qrPngBase64, blankBase64: blankPngBase64 },
+  );
+  await page.reload();
+
+  const panel = await openQrImport(page);
+  // 首次取消框选保持静默无错误，再次框选成功识别。
+  await panel.getByRole("button", { name: "框选截图", exact: true }).click();
+  await expect(panel.getByRole("alert")).toHaveCount(0);
+  await panel.getByRole("button", { name: "框选截图", exact: true }).click();
+  await expect(panel).toContainText("已收集 1 张 OTP 二维码");
+  await panel.getByRole("button", { name: "清空本次收集", exact: true }).click();
+
+  // 多屏扫描自动跳过无二维码屏幕，命中第二屏二维码。
+  await panel.getByRole("button", { name: "扫描屏幕", exact: true }).click();
+  await expect(panel).toContainText("已收集 1 张 OTP 二维码");
+  await panel.getByRole("button", { name: "清空本次收集", exact: true }).click();
+
+  // 剪贴板为空给出提示，有截图时直接识别。
+  await panel.getByRole("button", { name: "粘贴截图", exact: true }).click();
+  await expect(panel.getByRole("alert")).toContainText("剪贴板中没有图片");
+  await panel.getByRole("button", { name: "粘贴截图", exact: true }).click();
+  await expect(panel).toContainText("已收集 1 张 OTP 二维码");
+  await panel.getByRole("button", { name: "清空本次收集", exact: true }).click();
+
+  // 桌面端点击“选择二维码图片”走原生文件选择器。
+  await panel.locator("button", { hasText: "选择二维码图片" }).click();
+  await expect(panel).toContainText("已收集 1 张 OTP 二维码");
+});
+
+test("region capture overlay submits normalized bounds and supports Esc cancellation", async ({ page }) => {
+  const blankPngBase64 = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAR0lEQVR4nO3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgaQgAAAa3m32QAAAAASUVORK5CYII=";
+  await page.addInitScript((blankBase64) => {
+    const bridge = (window as any).__TAURI_INTERNALS__;
+    const original = bridge.invoke;
+    bridge.invoke = async (command: string, args: any = {}) => {
+      if (command === "qr_capture_snapshot") {
+        return { dataBase64: blankBase64, width: 1180, height: 820 };
+      }
+      return original(command, args);
+    };
+  }, blankPngBase64);
+
+  await page.goto("/?view=capture");
+  const overlay = page.getByRole("application", { name: "框选屏幕二维码" });
+  await expect(overlay).toBeVisible();
+  await page.mouse.move(100, 100);
+  await page.mouse.down();
+  await page.mouse.move(400, 300);
+  await page.mouse.up();
+  await expect.poll(() => commandCount(page, "qr_capture_finish")).toBe(1);
+  const finishArgs = await page.evaluate(() =>
+    (window as any).__testCommands.find((c: any) => c.command === "qr_capture_finish")?.args,
+  );
+  expect(finishArgs.width).toBeGreaterThan(0.2);
+  expect(finishArgs.height).toBeGreaterThan(0.2);
+
+  await page.goto("/?view=capture");
+  await expect(page.getByRole("application", { name: "框选屏幕二维码" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => commandCount(page, "qr_capture_cancel")).toBe(1);
+});
+
+test("startup update check shows settings badge and persists auto-check preference", async ({ page }) => {
+  await page.addInitScript(() => {
+    const bridge = (window as any).__TAURI_INTERNALS__;
+    const original = bridge.invoke;
+    bridge.invoke = async (command: string, args: any = {}) => {
+      if (command === "update_check") {
+        return {
+          currentVersion: "1.8.2",
+          latestVersion: "1.9.0",
+          available: true,
+          canInstall: true,
+          notes: "Auto-check release notes",
+        };
+      }
+      return original(command, args);
+    };
+  });
+  await page.reload();
+  // 等待启动后自动检查完成并点亮侧边栏红点。
+  await expect(page.locator(".sidebar .nav-update-dot")).toBeVisible({ timeout: 5000 });
+  await openSettings(page);
+  const panel = page
+    .locator(".settings-panel")
+    .filter({ has: page.getByRole("heading", { name: "应用更新", exact: true }) });
+  await expect(panel).toContainText("1.9.0");
+  await expect(panel.getByRole("button", { name: "下载并安装，完成后重启", exact: true })).toBeVisible();
+  const autoSwitch = panel.getByRole("switch", { name: "启动时自动检查更新", exact: true });
+  await expect(autoSwitch).toHaveAttribute("aria-checked", "true");
+  await autoSwitch.click();
+  await expect(autoSwitch).toHaveAttribute("aria-checked", "false");
+  expect(await page.evaluate(() => localStorage.getItem("steamguard.autoCheckUpdates"))).toBe("0");
+});

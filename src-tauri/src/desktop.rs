@@ -7,6 +7,16 @@ use tauri::{AppHandle, State};
 
 pub const POPUP: &str = "quick-tokens";
 pub fn allowed_invoke(label: &str, command: &str) -> bool {
+    if label == crate::qr_capture::CAPTURE_WINDOW {
+        return matches!(
+            command,
+            "qr_capture_snapshot"
+                | "qr_capture_finish"
+                | "qr_capture_cancel"
+                | "ui_localize"
+                | "appearance_configure"
+        );
+    }
     label != POPUP
         || matches!(
             command,
@@ -659,6 +669,15 @@ mod platform {
         (x, y.clamp(top, (top + height - panel.1).max(top)))
     }
     pub fn window_event(window: &Window, event: &WindowEvent) {
+        if window.label() == crate::qr_capture::CAPTURE_WINDOW {
+            if matches!(
+                event,
+                WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed
+            ) {
+                crate::qr_capture::cancel_on_close(window.app_handle());
+            }
+            return;
+        }
         if window.label() == POPUP {
             match event {
                 WindowEvent::Focused(false) => {

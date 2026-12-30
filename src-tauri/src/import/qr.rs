@@ -206,7 +206,11 @@ fn collect_with_limits(
     let mut regular = BTreeSet::new();
     for text in payloads {
         let text = text.trim();
-        if text.starts_with("otpauth-migration://") {
+        let lower_prefix = text.get(..20).map(str::to_ascii_lowercase);
+        if lower_prefix
+            .as_deref()
+            .is_some_and(|p| p.starts_with("otpauth-migration://"))
+        {
             if !regular.is_empty() {
                 return Err("请完成当前导入，再扫描另一种验证器二维码".into());
             }
@@ -229,11 +233,15 @@ fn collect_with_limits(
             } else {
                 pages.insert(payload.batch_index, payload);
             }
-        } else if text.starts_with("otpauth://") {
+        } else if text
+            .get(..10)
+            .is_some_and(|p| p.eq_ignore_ascii_case("otpauth://"))
+        {
             if batch.is_some() {
                 return Err("请先收齐当前 Google 批次，再导入普通 OTP 二维码".into());
             }
-            if regular.insert(Sha256::digest(text.as_bytes()).to_vec()) {
+            let canonical_key = format!("otpauth://{}", &text[10..]);
+            if regular.insert(Sha256::digest(canonical_key.as_bytes()).to_vec()) {
                 let mut parsed = import_uri(text)?;
                 if let Err(error) = validate_token(&parsed).and_then(|_| parsed.validate()) {
                     parsed.erase();
@@ -622,5 +630,13 @@ pub(crate) mod tests {
         assert_eq!(parsed.tokens[0].counter, 53);
         assert_eq!(parsed.tokens[0].issuer, "Example");
         assert_eq!(parsed.tokens[0].algorithm, "SHA256");
+
+        let upper = "  OTPAUTH://TOTP/Acme:bob?Secret=GEZDGNBVGY3TQOJQ&Algorithm=SHA-1  ".to_owned();
+        let lower = "otpauth://TOTP/Acme:bob?Secret=GEZDGNBVGY3TQOJQ&Algorithm=SHA-1".to_owned();
+        let parsed_case = collect(&[upper, lower]).unwrap();
+        assert_eq!(parsed_case.progress.received, 1);
+        assert_eq!(parsed_case.progress.duplicate_codes, 1);
+        assert_eq!(parsed_case.tokens[0].name, "bob");
+        assert_eq!(parsed_case.tokens[0].algorithm, "SHA1");
     }
 }

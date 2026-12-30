@@ -440,7 +440,7 @@
     },
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 254
+      "line": 264
     }
   ],
   "此 HOTP 由另一设备生成": [
@@ -450,7 +450,7 @@
     },
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 256
+      "line": 266
     }
   ],
   "令牌不可用，请先解锁": [
@@ -460,7 +460,7 @@
     },
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 264
+      "line": 274
     }
   ],
   "此令牌需在主设备查看": [
@@ -470,7 +470,7 @@
     },
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 266
+      "line": 276
     }
   ],
   "令牌不存在": [
@@ -488,7 +488,7 @@
     },
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 81
+      "line": 82
     },
     {
       "file": "src-tauri/src/migration.rs",
@@ -512,43 +512,51 @@
   "菜单文字无效": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 53
+      "line": 63
     }
   ],
   "此设置仅适用于桌面端": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 235
+      "line": 245
     }
   ],
   "已锁定，请先解锁": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 272
+      "line": 282
     }
   ],
   "此功能仅适用于桌面端": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 281
+      "line": 291
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 369
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 396
     }
   ],
   "无法关闭窗口": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 297
+      "line": 307
     }
   ],
   "快捷复制": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 383
+      "line": 393
     }
   ],
   "令牌": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 384
+      "line": 394
     },
     {
       "file": "src-tauri/src/sync.rs",
@@ -558,113 +566,113 @@
   "菜单不可用": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 401
+      "line": 411
     }
   ],
   "无法更新菜单": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 409
+      "line": 419
     },
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 413
+      "line": 423
     }
   ],
   "快捷键无效或已被其他应用占用": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 425
+      "line": 435
     },
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 457
+      "line": 467
     }
   ],
   "桌面设置不可用": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 449
+      "line": 459
     }
   ],
   "无法读取开机启动设置": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 464
+      "line": 474
     }
   ],
   "无法修改开机启动设置": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 482
+      "line": 492
     }
   ],
   "无法保存桌面设置": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 484
+      "line": 494
     },
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 488
+      "line": 498
     }
   ],
   "打开应用": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 523
+      "line": 533
     }
   ],
   "锁定": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 524
+      "line": 534
     }
   ],
   "退出": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 525
+      "line": 535
     }
   ],
   "主窗口不可用": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 580
+      "line": 590
     }
   ],
   "无法打开应用": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 585
+      "line": 595
     }
   ],
   "快捷窗口不可用": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 592
+      "line": 602
     }
   ],
   "无法关闭快捷窗口": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 594
+      "line": 604
     }
   ],
   "屏幕不可用": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 598
+      "line": 608
     },
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 609
+      "line": 619
     }
   ],
   "无法打开快捷窗口": [
     {
       "file": "src-tauri/src/desktop.rs",
-      "line": 644
+      "line": 654
     }
   ],
   "这是加密备份，请输入导出时设置的密码": [
@@ -994,7 +1002,7 @@
     },
     {
       "file": "src-tauri/src/import.rs",
-      "line": 470
+      "line": 477
     }
   ],
   "WinAuth 加密记录超过 1000 条限制": [
@@ -1066,7 +1074,7 @@
     },
     {
       "file": "src-tauri/src/import.rs",
-      "line": 267
+      "line": 274
     }
   ],
   "未知的令牌哈希算法": [
@@ -1076,7 +1084,7 @@
     },
     {
       "file": "src-tauri/src/import.rs",
-      "line": 288
+      "line": 295
     }
   ],
   "令牌密钥缺失": [
@@ -1086,7 +1094,7 @@
     },
     {
       "file": "src-tauri/src/import.rs",
-      "line": 271
+      "line": 278
     }
   ],
   "Steam 令牌附加数据损坏": [
@@ -1100,7 +1108,7 @@
     },
     {
       "file": "src-tauri/src/import.rs",
-      "line": 295
+      "line": 302
     }
   ],
   "导出记录缺少名称": [
@@ -1110,7 +1118,7 @@
     },
     {
       "file": "src-tauri/src/import.rs",
-      "line": 247
+      "line": 254
     }
   ],
   "导出记录缺少令牌数据": [
@@ -1120,7 +1128,7 @@
     },
     {
       "file": "src-tauri/src/import.rs",
-      "line": 252
+      "line": 259
     }
   ],
   "Google 迁移二维码格式无效": [
@@ -1204,85 +1212,85 @@
   "请完成当前导入，再扫描另一种验证器二维码": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 211
+      "line": 215
     }
   ],
   "二维码来自不同的 Google 导出批次，请继续扫描同一次导出的二维码，或清空后重新开始": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 221
+      "line": 225
     }
   ],
   "同一批次序号出现不同内容，请清空后重新扫描完整批次": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 226
+      "line": 230
     }
   ],
   "请先收齐当前 Google 批次，再导入普通 OTP 二维码": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 234
+      "line": 241
     }
   ],
   "二维码不是支持的验证器格式，请使用 Google 导出码或 otpauth 设置码": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 247
+      "line": 255
     }
   ],
   "一次最多导入 128 张二维码和 1000 个令牌": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 268
+      "line": 276
     }
   ],
   "请选择 1–1000 个令牌": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 278
+      "line": 286
     }
   ],
   "此格式仅支持 30 秒 TOTP 和 HOTP，其他令牌请使用加密备份": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 285
+      "line": 293
     }
   ],
   "不支持的令牌算法": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 295
+      "line": 303
     }
   ],
   "迁移二维码仅支持 6 位或 8 位验证码": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 300
+      "line": 308
     }
   ],
   "HOTP 计数超出迁移格式范围": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 303
+      "line": 311
     }
   ],
   "令牌名称或密钥过长，请使用加密备份迁移": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 307
+      "line": 315
     }
   ],
   "迁移二维码数量过多，请减少选择的令牌": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 317
+      "line": 325
     }
   ],
   "无法生成迁移地址": [
     {
       "file": "src-tauri/src/import/qr.rs",
-      "line": 335
+      "line": 343
     }
   ],
   "请选择不同且仍存在的同类型令牌进行替换": [
@@ -1320,19 +1328,19 @@
   "文件中没有有效令牌，或令牌数量超过限制": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 60
+      "line": 67
     }
   ],
   "令牌密钥为空或长度无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 73
+      "line": 80
     }
   ],
   "令牌周期或位数无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 76
+      "line": 83
     },
     {
       "file": "src-tauri/src/models.rs",
@@ -1342,435 +1350,435 @@
   "不支持的令牌哈希算法": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 79
+      "line": 86
     }
   ],
   "导出文件嵌套或解压大小超过限制": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 113
+      "line": 120
     }
   ],
   "无法读取 WattToolkit MessagePack 导出格式": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 117
+      "line": 124
     }
   ],
   "导出文件包含无效的尾部数据": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 119
+      "line": 126
     }
   ],
   "LZ4 解压长度无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 127
+      "line": 134
     }
   ],
   "导出文件 LZ4 数据损坏": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 129
+      "line": 136
     },
-    {
-      "file": "src-tauri/src/import.rs",
-      "line": 155
-    }
-  ],
-  "导出文件 LZ4 长度不匹配": [
-    {
-      "file": "src-tauri/src/import.rs",
-      "line": 131
-    },
-    {
-      "file": "src-tauri/src/import.rs",
-      "line": 157
-    }
-  ],
-  "LZ4 分段长度无效": [
-    {
-      "file": "src-tauri/src/import.rs",
-      "line": 144
-    }
-  ],
-  "导出文件解压后超过 16 MiB 限制": [
-    {
-      "file": "src-tauri/src/import.rs",
-      "line": 151
-    }
-  ],
-  "LZ4 分段无效": [
-    {
-      "file": "src-tauri/src/import.rs",
-      "line": 153
-    }
-  ],
-  "LZ4 分段数量不匹配": [
     {
       "file": "src-tauri/src/import.rs",
       "line": 162
     }
   ],
+  "导出文件 LZ4 长度不匹配": [
+    {
+      "file": "src-tauri/src/import.rs",
+      "line": 138
+    },
+    {
+      "file": "src-tauri/src/import.rs",
+      "line": 164
+    }
+  ],
+  "LZ4 分段长度无效": [
+    {
+      "file": "src-tauri/src/import.rs",
+      "line": 151
+    }
+  ],
+  "导出文件解压后超过 16 MiB 限制": [
+    {
+      "file": "src-tauri/src/import.rs",
+      "line": 158
+    }
+  ],
+  "LZ4 分段无效": [
+    {
+      "file": "src-tauri/src/import.rs",
+      "line": 160
+    }
+  ],
+  "LZ4 分段数量不匹配": [
+    {
+      "file": "src-tauri/src/import.rs",
+      "line": 169
+    }
+  ],
   "加密数据头不完整": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 172
+      "line": 179
     }
   ],
   "导出文件解密失败：密码错误、数据损坏或不兼容的加密密钥": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 189
+      "line": 196
     }
   ],
   "此文件绑定了原电脑的本地加密。请在原 WattToolkit 中关闭「本机加密」后重新导出": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 196
+      "line": 203
     }
   ],
   "不支持的 WattToolkit 加密模式": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 200
+      "line": 207
     }
   ],
   "此导出需要二级密码，请输入导出密码": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 206
+      "line": 213
     }
   ],
   "不支持的二级密码加密版本": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 208
+      "line": 215
     }
   ],
   "不支持的 WattToolkit 内置加密密钥版本": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 217
+      "line": 224
     }
   ],
   "WattToolkit 导出内容不是令牌列表": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 236
+      "line": 243
     }
   ],
   "令牌数量超过限制": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 238
+      "line": 245
     },
     {
       "file": "src-tauri/src/import.rs",
-      "line": 484
+      "line": 491
     }
   ],
   "此文件绑定原电脑，请关闭原软件的本机加密后重新导出": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 243
+      "line": 250
     }
   ],
   "令牌名称不是有效 UTF-8": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 249
+      "line": 256
     }
   ],
   "令牌类型数据无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 259
+      "line": 266
     }
   ],
   "令牌平台无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 260
+      "line": 267
     }
   ],
   "无法编码令牌导出文件": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 316
+      "line": 323
     }
   ],
   "内置加密参数无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 323
+      "line": 330
     }
   ],
   "导出密码派生失败": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 332
+      "line": 339
     }
   ],
   "没有可导出的令牌或数量超过限制": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 349
+      "line": 356
     }
   ],
   "系统时间无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 353
+      "line": 360
     }
   ],
   "无法导出未知的令牌类型": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 367
+      "line": 374
     }
   ],
   "无法导出未知哈希算法": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 373
+      "line": 380
     }
   ],
   "导出数据超过 16 MiB 限制": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 439
+      "line": 446
     }
   ],
   "WinAuth 密钥十六进制无效": [
-    {
-      "file": "src-tauri/src/import.rs",
-      "line": 451
-    },
     {
       "file": "src-tauri/src/import.rs",
       "line": 458
     },
     {
       "file": "src-tauri/src/import.rs",
-      "line": 461
+      "line": 465
+    },
+    {
+      "file": "src-tauri/src/import.rs",
+      "line": 468
     }
   ],
   "XML 中没有 WinAuthAuthenticator 记录": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 481
+      "line": 488
     }
   ],
   "WinAuth 记录缺少类型": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 494
+      "line": 501
     }
   ],
   "WinAuth 记录包含不支持的验证器类型": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 511
+      "line": 518
     }
   ],
   "WinAuth 记录缺少 secretdata": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 519
+      "line": 526
     }
   ],
   "WinAuth 位数无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 532
+      "line": 539
     }
   ],
   "WinAuth 周期无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 546
+      "line": 553
     }
   ],
   "WinAuth HOTP 计数无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 553
+      "line": 560
     }
   ],
   "WinAuth 附加数据不是 UTF-8": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 562
+      "line": 569
     }
   ],
   "WinAuth Steam JSON 无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 571
+      "line": 578
     }
   ],
   "JSON 文件格式错误": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 613
+      "line": 620
     }
   ],
   "不支持的加密备份类型": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 617
+      "line": 624
     }
   ],
   "Steam shared_secret 不是有效 Base64": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 652
+      "line": 659
     }
   ],
   "JSON 缺少 shared_secret、secret 或 otpauth uri": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 662
+      "line": 669
     }
   ],
   "JSON 令牌类型无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 668
+      "line": 675
     }
   ],
   "JSON 令牌数字参数无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 673
+      "line": 680
     }
   ],
   "JSON 令牌位数无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 678
+      "line": 685
     }
   ],
   "令牌密钥不是有效 Base32": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 716
+      "line": 723
     }
   ],
   "Google 导出尚未收齐：已收到 {{value1}}/{{value2}} 张，还缺第 {{value3}} 张。请扫描完整批次后再导入": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 730
+      "line": 737
     }
   ],
   "OTP URI 格式错误": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 746
+      "line": 753
     }
   ],
   "仅支持 otpauth://totp 和 otpauth://hotp": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 748
+      "line": 756
     }
   ],
   "OTP URI 缺少 secret": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 769
+      "line": 786
     }
   ],
   "OTP 位数无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 784
+      "line": 809
     }
   ],
   "OTP 周期无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 789
+      "line": 814
     }
   ],
   "HOTP counter 无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 794
+      "line": 819
     }
   ],
   "HOTP URI 缺少 counter": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 797
+      "line": 822
     }
   ],
   "URI 转义无效": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 810
+      "line": 835
     },
     {
       "file": "src-tauri/src/import.rs",
-      "line": 814
+      "line": 839
     }
   ],
   "URI 标签不是有效 UTF-8": [
     {
       "file": "src-tauri/src/import.rs",
-      "line": 820
+      "line": 845
     }
   ],
   "令牌库暂不可用": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 62
+      "line": 63
     },
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 178
+      "line": 179
     }
   ],
   "导入缓存不可用": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 69
+      "line": 70
     }
   ],
   "令牌库已锁定，登录已取消": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 91
+      "line": 92
     },
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 98
+      "line": 99
     }
   ],
   "令牌已删除，登录已取消": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 110
+      "line": 111
     }
   ],
   "此令牌尚未关联 SteamID，请重新登录并使用“当前令牌验证”后再关联账号": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 116
+      "line": 117
     }
   ],
   "无法保存登录状态": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 124
+      "line": 125
     }
   ],
   "主题无效": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 159
+      "line": 160
     },
     {
       "file": "src-tauri/plugins/quick-access/src/lib.rs",
@@ -1784,7 +1792,7 @@
   "无法设置主题": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 163
+      "line": 164
     },
     {
       "file": "src-tauri/plugins/quick-access/src/lib.rs",
@@ -1802,17 +1810,17 @@
   "保险库已解锁": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 224
+      "line": 225
     },
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 366
+      "line": 367
     }
   ],
   "未知的解锁选项": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 291
+      "line": 292
     },
     {
       "file": "src-tauri/src/quick_access.rs",
@@ -1830,7 +1838,7 @@
   "请先解锁保险库": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 297
+      "line": 298
     },
     {
       "file": "src-tauri/src/vault.rs",
@@ -1848,49 +1856,49 @@
   "请先在设备系统设置中启用生物认证或 Windows Hello": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 311
+      "line": 312
     }
   ],
   "请确认主密码": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 325
+      "line": 326
     }
   ],
   "保险库已锁定，请重新启用": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 333
+      "line": 334
     }
   ],
   "尚未启用设备认证": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 356
+      "line": 357
     }
   ],
   "解锁已取消，请重试": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 363
+      "line": 364
     }
   ],
   "尚未启用免密码预览": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 383
+      "line": 384
     }
   ],
   "访问状态已改变，请重试": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 390
+      "line": 391
     }
   ],
   "保险库已解锁，请刷新页面": [
     {
       "file": "src-tauri/src/lib.rs",
-      "line": 401
+      "line": 402
     }
   ],
   "请选择有效的令牌": [
@@ -1997,6 +2005,220 @@
     {
       "file": "src-tauri/src/network.rs",
       "line": 67
+    }
+  ],
+  "截图状态不可用": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 76
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 551
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 609
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 638
+    }
+  ],
+  "正在进行截图识别，请先完成当前操作": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 78
+    }
+  ],
+  "截图分辨率无效或过大，请改用框选截图": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 124
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 128
+    }
+  ],
+  "截图图像数据无效": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 130
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 134
+    }
+  ],
+  "无法编码截图图像": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 138
+    }
+  ],
+  "截图文件过大，请缩小截图范围后重试": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 141
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 245
+    }
+  ],
+  "选区范围无效": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 155
+    }
+  ],
+  "截图区域过小，请重新框选二维码": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 170
+    }
+  ],
+  "无法准备临时截图文件": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 231
+    }
+  ],
+  "无法读取截图结果": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 239
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 247
+    }
+  ],
+  "一次最多选择 128 张图片": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 327
+    }
+  ],
+  "无法读取所选图片文件": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 335
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 337
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 348
+    }
+  ],
+  "请选择不超过 12 MB 的二维码图片": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 339
+    }
+  ],
+  "请选择 PNG、JPEG、WebP 或相册照片": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 346
+    }
+  ],
+  "无法打开图片选择器": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 364
+    }
+  ],
+  "无法读取剪贴板图片": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 391
+    }
+  ],
+  "无法截取屏幕画面": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 414
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 539
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 545
+    }
+  ],
+  "当前系统暂不支持直接截屏，请使用选择图片或粘贴截图": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 420
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 599
+    }
+  ],
+  "无法调用系统截屏工具": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 437
+    }
+  ],
+  "未能截取屏幕画面，请在系统设置开启「屏幕录制」权限，或改用框选截图、粘贴截图": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 452
+    }
+  ],
+  "无法读取显示器列表": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 461
+    }
+  ],
+  "未能截取屏幕画面，请改用粘贴截图或选择图片": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 479
+    }
+  ],
+  "无法启动系统框选截图": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 500
+    }
+  ],
+  "无法完成区域截图": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 515
+    }
+  ],
+  "无法读取显示器画面": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 535
+    }
+  ],
+  "无法打开截图选区窗口": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 582
+    }
+  ],
+  "截图选区已结束": [
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 610
+    },
+    {
+      "file": "src-tauri/src/qr_capture.rs",
+      "line": 620
     }
   ],
   "设备认证正在进行，请稍候": [
@@ -3610,159 +3832,167 @@
   "更新状态不可用": [
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 31
+      "line": 30
     },
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 36
+      "line": 35
     },
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 45
+      "line": 44
     },
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 56
+      "line": 55
     },
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 139
+      "line": 138
     },
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 200
+      "line": 199
     },
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 232
+      "line": 217
+    },
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 222
+    },
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 247
     }
   ],
   "正在安装更新": [
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 38
+      "line": 37
     },
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 135
+      "line": 134
     }
   ],
   "已取消": [
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 59
+      "line": 58
     },
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 262
-    }
-  ],
-  "更新版本信息无效": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 106
-    },
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 108
-    },
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 173
-    }
-  ],
-  "无法检查更新": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 149
-    }
-  ],
-  "无法连接更新服务器，请稍后重试": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 155
-    }
-  ],
-  "无法检查更新，请稍后重试": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 157
-    }
-  ],
-  "更新信息过大": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 160
-    },
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 166
-    }
-  ],
-  "无法读取更新信息": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 164
-    }
-  ],
-  "更新信息无效": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 170
-    }
-  ],
-  "无法初始化更新": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 189
-    }
-  ],
-  "无法读取更新清单，请稍后重试": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 193
-    }
-  ],
-  "更新清单与正式版本不一致": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 198
-    }
-  ],
-  "请先检查更新": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 234
-    }
-  ],
-  "更新检查已过期，请重新检查": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 236
-    }
-  ],
-  "下载更新或签名校验失败，请重新检查更新": [
-    {
-      "file": "src-tauri/src/updates.rs",
-      "line": 263
-    }
-  ],
-  "安装更新失败，请从发布页面下载安装包": [
     {
       "file": "src-tauri/src/updates.rs",
       "line": 277
     }
   ],
+  "更新版本信息无效": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 105
+    },
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 107
+    },
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 172
+    }
+  ],
+  "无法检查更新": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 148
+    }
+  ],
+  "无法连接更新服务器，请稍后重试": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 154
+    }
+  ],
+  "无法检查更新，请稍后重试": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 156
+    }
+  ],
+  "更新信息过大": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 159
+    },
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 165
+    }
+  ],
+  "无法读取更新信息": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 163
+    }
+  ],
+  "更新信息无效": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 169
+    }
+  ],
+  "无法初始化更新": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 188
+    }
+  ],
+  "无法读取更新清单，请稍后重试": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 192
+    }
+  ],
+  "更新清单与正式版本不一致": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 197
+    }
+  ],
+  "请先检查更新": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 249
+    }
+  ],
+  "更新检查已过期，请重新检查": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 251
+    }
+  ],
+  "下载更新或签名校验失败，请重新检查更新": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 278
+    }
+  ],
+  "安装更新失败，请从发布页面下载安装包": [
+    {
+      "file": "src-tauri/src/updates.rs",
+      "line": 292
+    }
+  ],
   "请从发布页面下载移动端更新": [
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 283
+      "line": 298
     }
   ],
   "无法打开下载页面": [
     {
       "file": "src-tauri/src/updates.rs",
-      "line": 294
+      "line": 309
     }
   ],
   "回收站已满，请永久删除不再需要的令牌": [

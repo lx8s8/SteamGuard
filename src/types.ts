@@ -209,3 +209,33 @@ export interface SavedIcon { id: string; label: string; data: string }
 export interface RecoveryCode { id: string; code: string; used: boolean }
 export interface RecoveryCodeInput { id?: string; code: string; used: boolean }
 export interface TokenPrivateDetails { revision: string; notes: string; recoveryCodes: RecoveryCode[] }
+
+export interface DesktopQrCapabilities {
+  supported: boolean;
+  screenScan: boolean;
+  regionCapture: boolean;
+  clipboardImage: boolean;
+  nativeFilePicker: boolean;
+}
+export interface CapturedImage {
+  name: string;
+  mime: string;
+  dataBase64: string;
+}
+export interface CaptureRegionSnapshot {
+  dataBase64: string;
+  width: number;
+  height: number;
+}
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  available: boolean;
+  canInstall: boolean;
+  notes: string;
+}
+export interface UpdateProgress {
+  phase: "download" | "install";
+  downloaded: number;
+  total: number | null;
+}

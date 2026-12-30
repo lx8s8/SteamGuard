@@ -53,7 +53,7 @@ import { TokenCard } from "./TokenCard";
 import { SettingsDisclosure } from "./SettingsDisclosure";
 import { BatchQrExport } from "./BatchQrExport";
 import { LanguageSettings } from "./LanguageSettings";
-import { UpdateSettings } from "./UpdateSettings";
+import { UpdateSettings, readAutoCheckUpdates, writeAutoCheckUpdates } from "./UpdateSettings";
 import { ClipboardSettings } from "./ClipboardSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { SteamQrScanner } from "./SteamQrScanner";
@@ -78,6 +78,7 @@ import type {
   Page,
   TokenView,
   TokenParameters,
+  UpdateInfo,
   VaultStatus,
 } from "./types";
 
@@ -125,6 +126,9 @@ function writeStoredChoice(key: string, value: string) {
 }
 
 const IMPORT_FILE_EXT = /\.(mpo|dat|mafile|json|txt|sgvault|xml|2fas)$/i;
+const IMPORT_IMAGE_EXT = /\.(png|jpe?g|webp|bmp|gif|heic|heif|svg|avif|tiff?|ico)$/i;
+const isQrImageFile = (file: File) =>
+  file.type.startsWith("image/") || (!file.type && IMPORT_IMAGE_EXT.test(file.name));
 
 export default function App() {
   const [showUnlock, setShowUnlock] = useState(false);
@@ -196,7 +200,10 @@ export default function App() {
     undo?: string[];
   } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
-  const [importSeed, setImportSeed] = useState<{ file?: File; text?: string } | null>(null);
+  const [importSeed, setImportSeed] = useState<{ file?: File; text?: string; qrFiles?: File[] } | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [autoCheckUpdates, setAutoCheckUpdates] = useState<boolean>(readAutoCheckUpdates);
+  const updateCheckedOnce = useRef(false);
   const [loginToken, setLoginToken] = useState<TokenView | null>(null);
   const [editToken, setEditToken] = useState<TokenView | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -479,10 +486,20 @@ export default function App() {
         }
       }
     };
-    // 在主界面非输入区域直接粘贴 otpauth:// 链接时，自动拉起导入弹窗。
+    // 在主界面非输入区域直接粘贴 otpauth:// 链接或二维码截图时，自动拉起导入弹窗。
     const paste = (e: ClipboardEvent) => {
       if (document.querySelector('[role="dialog"]')) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
+      const imageFiles = Array.from(e.clipboardData?.items ?? [])
+        .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+        .map((item) => item.getAsFile())
+        .filter((file): file is File => file !== null);
+      if (imageFiles.length) {
+        e.preventDefault();
+        setImportSeed({ qrFiles: imageFiles });
+        setImportOpen(true);
+        return;
+      }
       const text = e.clipboardData?.getData("text/plain")?.trim() ?? "";
       if (/^otpauth(?:-migration)?:\/\//i.test(text)) {
         e.preventDefault();
@@ -549,6 +566,27 @@ export default function App() {
     document.addEventListener("visibilitychange", visibility);
     return () => { disposed = true; clearTimeout(timer); document.removeEventListener("visibilitychange", visibility); };
   }, [refresh, notify]);
+  // 原生环境下启动后静默检查一次正式版更新，发现新版本时在设置入口显示红点提醒。
+  useEffect(() => {
+    if (!native || !autoCheckUpdates || updateCheckedOnce.current) return;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      if (!alive || updateCheckedOnce.current) return;
+      updateCheckedOnce.current = true;
+      void api
+        .updateCheck()
+        .then((info) => {
+          if (alive && info && typeof info.available === "boolean") {
+            setUpdateInfo(info);
+          }
+        })
+        .catch(() => {});
+    }, 1800);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [autoCheckUpdates]);
   const visibleTokens = useMemo(
     () =>
       tokens
@@ -751,7 +789,15 @@ export default function App() {
       }}
       onDrop={(e) => {
         if (!unlocked || importOpen || dragging.current) return;
-        const dropped = e.dataTransfer.files?.[0];
+        const droppedFiles = Array.from(e.dataTransfer.files ?? []);
+        const imageFiles = droppedFiles.filter(isQrImageFile);
+        if (imageFiles.length) {
+          e.preventDefault();
+          setImportSeed({ qrFiles: imageFiles });
+          setImportOpen(true);
+          return;
+        }
+        const dropped = droppedFiles[0];
         if (dropped && IMPORT_FILE_EXT.test(dropped.name)) {
           e.preventDefault();
           setImportSeed({ file: dropped });
@@ -783,11 +829,19 @@ export default function App() {
               onClick={() => setPage(item.id)}
               className={`nav-item ${page === item.id ? "active" : ""}`}
               aria-current={page === item.id ? "page" : undefined}
+              title={
+                item.id === "settings" && updateInfo?.available
+                  ? translate("发现新版本 {{version}}", { version: updateInfo.latestVersion })
+                  : undefined
+              }
             >
               <item.icon size={19} strokeWidth={1.8} />
               <span>{item.label}</span>
               {item.id === "confirmations" && confirmations.length > 0 && (
                 <span className="nav-count">{confirmations.length}</span>
+              )}
+              {item.id === "settings" && updateInfo?.available && (
+                <span className="nav-update-dot" aria-hidden="true" />
               )}
             </button>
           ))}
@@ -1326,7 +1380,15 @@ export default function App() {
                   <SystemEntrySettings tokens={tokens} />
                   <AppearanceSettings />
                   <LanguageSettings />
-                  <UpdateSettings />
+                  <UpdateSettings
+                    initialInfo={updateInfo}
+                    onInfoChange={setUpdateInfo}
+                    autoCheck={autoCheckUpdates}
+                    onAutoCheckChange={(enabled) => {
+                      setAutoCheckUpdates(enabled);
+                      writeAutoCheckUpdates(enabled);
+                    }}
+                  />
                   <section className="settings-panel">
                     <div className="panel-title">
                       <h2>{translate("导入与导出")}</h2>
@@ -1406,9 +1468,17 @@ export default function App() {
             key={item.id}
             className={page === item.id ? "active" : ""}
             onClick={() => setPage(item.id)}
+            title={
+              item.id === "settings" && updateInfo?.available
+                ? translate("发现新版本 {{version}}", { version: updateInfo.latestVersion })
+                : undefined
+            }
           >
             <item.icon size={21} strokeWidth={1.7} />
             <span>{item.label}</span>
+            {item.id === "settings" && updateInfo?.available && (
+              <span className="nav-update-dot" aria-hidden="true" />
+            )}
           </button>
         ))}
       </nav>
@@ -1445,6 +1515,7 @@ export default function App() {
           groups={groups}
           initialFile={importSeed?.file}
           initialText={importSeed?.text}
+          initialQrFiles={importSeed?.qrFiles}
           onLogin={() => {
             setImportOpen(false);
             setImportSeed(null);
@@ -1755,6 +1826,7 @@ function ImportDialog({
   groups,
   initialFile,
   initialText,
+  initialQrFiles,
   onClose,
   onComplete,
   onLogin,
@@ -1766,9 +1838,10 @@ function ImportDialog({
   groups: string[];
   initialFile?: File;
   initialText?: string;
+  initialQrFiles?: File[];
 }) {
   const [mode, setMode] = useState<"file" | "text" | "qr" | "manual">(
-    initialText ? "text" : "file",
+    initialQrFiles?.length ? "qr" : initialText ? "text" : "file",
   );
   const [file, setFile] = useState<File | null>(initialFile ?? null);
   const [dragOver, setDragOver] = useState(false);
@@ -1959,6 +2032,7 @@ function ImportDialog({
           </div>
           {mode === "manual" ? <ManualTokenForm groups={groups} onComplete={onComplete} /> : mode === "qr" ? (
             <QrImportPanel
+              initialFiles={initialQrFiles}
               onPreview={acceptPreview}
               onDirectCommit={async (previewId) => {
                 await api.commit(previewId);

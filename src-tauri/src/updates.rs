@@ -1,9 +1,7 @@
 //! Updates use GitHub Releases. Executable installation requires the embedded signature key.
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
-use std::time::Duration;
-#[cfg(any(desktop, test))]
-use std::time::Instant;
+use std::time::{Duration, Instant};
 #[cfg(desktop)]
 use tauri::Manager;
 use tauri::{ipc::Channel, AppHandle, State};
@@ -15,6 +13,7 @@ const API: &str = "https://api.github.com/repos/lx8s8/SteamGuard/releases/latest
 pub struct Controller {
     #[cfg(desktop)]
     pending: Mutex<Option<(Instant, tauri_plugin_updater::Update)>>,
+    cached: Mutex<Option<(Instant, UpdateInfo)>>,
     operation: Mutex<Operation>,
 }
 #[derive(Default)]
@@ -77,7 +76,7 @@ pub struct UpdateProgress {
     downloaded: u64,
     total: Option<u64>,
 }
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateInfo {
     current_version: String,
@@ -203,7 +202,7 @@ pub async fn update_check(
     }
     #[cfg(mobile)]
     let _ = (&release.assets, &mut can_install);
-    Ok(UpdateInfo {
+    let info = UpdateInfo {
         current_version,
         latest_version: latest.to_string(),
         available,
@@ -214,7 +213,20 @@ pub async fn update_check(
             .chars()
             .take(16_384)
             .collect(),
-    })
+    };
+    *control.cached.lock().map_err(|_| "更新状态不可用")? = Some((Instant::now(), info.clone()));
+    Ok(info)
+}
+#[tauri::command(async)]
+pub fn update_cached(control: State<'_, Controller>) -> Result<Option<UpdateInfo>, String> {
+    let mut cached = control.cached.lock().map_err(|_| "更新状态不可用")?;
+    if let Some((checked, info)) = cached.as_ref() {
+        if checked.elapsed() <= Duration::from_secs(900) {
+            return Ok(Some(info.clone()));
+        }
+        *cached = None;
+    }
+    Ok(None)
 }
 #[tauri::command]
 pub async fn update_install(
@@ -224,6 +236,9 @@ pub async fn update_install(
 ) -> Result<(), String> {
     let mut cancel = control.start()?;
     let _reset = OperationGuard(&control);
+    if let Ok(mut cached) = control.cached.lock() {
+        *cached = None;
+    }
     #[cfg(desktop)]
     {
         let (checked, update) = control

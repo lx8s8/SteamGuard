@@ -14,6 +14,7 @@ mod migration;
 mod models;
 mod network;
 mod otp;
+mod qr_capture;
 mod quick_access;
 mod steam;
 mod sync;
@@ -1736,6 +1737,7 @@ pub fn run() {
     builder
         .setup(|app| {
             app.manage(updates::Controller::default());
+            app.manage(qr_capture::Controller::default());
             sync::cloud::initialize(app.handle().clone());
             sync::icloud::initialize(app.handle().clone());
             app.manage(clipboard::Controller::new(
@@ -1798,9 +1800,18 @@ pub fn run() {
                 desktop::desktop_open_main,
                 desktop::desktop_hide,
                 updates::update_check,
+                updates::update_cached,
                 updates::update_install,
                 updates::update_cancel,
                 updates::update_open_download,
+                qr_capture::qr_desktop_capabilities,
+                qr_capture::qr_pick_images,
+                qr_capture::qr_read_clipboard_image,
+                qr_capture::qr_capture_screens,
+                qr_capture::qr_capture_region,
+                qr_capture::qr_capture_snapshot,
+                qr_capture::qr_capture_finish,
+                qr_capture::qr_capture_cancel,
                 clipboard::clipboard_settings,
                 clipboard::clipboard_configure,
                 clipboard::clipboard_housekeeping,

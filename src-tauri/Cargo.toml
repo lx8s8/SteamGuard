@@ -1,6 +1,6 @@
 [package]
 name = "steamguard"
-version = "1.8.2"
+version = "1.9.0"
 description = "Open-source TOTP, HOTP and Steam Guard authenticator"
 authors = ["kasen"]
 license = "GPL-3.0-only"
@@ -84,6 +84,9 @@ tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-updater = "2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+xcap = { version = "0.11.0", default-features = false }
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

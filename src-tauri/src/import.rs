@@ -43,7 +43,14 @@ pub fn parse_import(
             .map(str::trim)
             .find(|line| !line.is_empty() && !line.starts_with('#'))
             .unwrap_or("");
-        if first.starts_with("otpauth://") || first.starts_with("otpauth-migration://") {
+        let first_lower = first.get(..20).map(str::to_ascii_lowercase);
+        if first
+            .get(..10)
+            .is_some_and(|p| p.eq_ignore_ascii_case("otpauth://"))
+            || first_lower
+                .as_deref()
+                .is_some_and(|p| p.starts_with("otpauth-migration://"))
+        {
             import_uris(text)
         } else if text.starts_with('{') || text.starts_with('[') {
             import_json(text, password, filename)
@@ -743,33 +750,47 @@ fn import_uris(text: &str) -> Result<Vec<Token>, String> {
 }
 
 fn import_uri(text: &str) -> Result<Token, String> {
-    let url = url::Url::parse(text).map_err(|_| "OTP URI 格式错误")?;
-    if url.scheme() != "otpauth" || !matches!(url.host_str(), Some("totp" | "hotp")) {
+    let url = url::Url::parse(text.trim()).map_err(|_| "OTP URI 格式错误")?;
+    let host = url.host_str().map(str::to_ascii_lowercase);
+    if url.scheme() != "otpauth" || !matches!(host.as_deref(), Some("totp" | "hotp")) {
         return Err("仅支持 otpauth://totp 和 otpauth://hotp".into());
     }
-    let params: std::collections::HashMap<String, String> =
-        url.query_pairs().into_owned().collect();
+    // 兼容部分服务生成的大小写混合查询参数，并忽略空字符串参数值。
+    let mut params = std::collections::HashMap::<String, String>::new();
+    for (k, v) in url.query_pairs() {
+        let key = k.to_ascii_lowercase();
+        let val = v.trim();
+        if !val.is_empty() {
+            params.insert(key, val.to_owned());
+        }
+    }
     let param = |key: &str| params.get(key).map(String::as_str);
     let raw_label = url.path().trim_start_matches('/');
     let label = percent_decode(raw_label)?;
     let issuer = param("issuer")
         .map(str::to_owned)
-        .or_else(|| label.split_once(':').map(|(i, _)| i.into()))
+        .or_else(|| label.split_once(':').map(|(i, _)| i.trim().into()))
         .unwrap_or_default();
     let name = label
         .split_once(':')
         .map(|(_, n)| n.trim().to_owned())
-        .unwrap_or_else(|| label.clone());
-    let steam = param("encoder") == Some("steam") || issuer.eq_ignore_ascii_case("steam");
+        .unwrap_or_else(|| label.trim().to_owned());
+    let steam = param("encoder")
+        .is_some_and(|v| v.eq_ignore_ascii_case("steam"))
+        || issuer.eq_ignore_ascii_case("steam");
     let kind = if steam {
         "steam"
     } else {
-        url.host_str().unwrap()
+        host.as_deref().unwrap()
     };
     let secret = decode_base32(param("secret").ok_or("OTP URI 缺少 secret")?)?;
     let mut token = Token::new(
         if name.is_empty() {
-            "Authenticator".into()
+            if issuer.is_empty() {
+                "Authenticator".into()
+            } else {
+                issuer.clone()
+            }
         } else {
             name
         },
@@ -777,7 +798,11 @@ fn import_uri(text: &str) -> Result<Token, String> {
         secret,
     );
     token.issuer = issuer;
-    token.algorithm = param("algorithm").unwrap_or("SHA1").to_uppercase();
+    // 兼容 SHA-1 / SHA-256 / SHA-512 带连字符写法。
+    token.algorithm = param("algorithm")
+        .unwrap_or("SHA1")
+        .to_ascii_uppercase()
+        .replace('-', "");
     token.digits = param("digits")
         .map(str::parse)
         .transpose()
@@ -844,6 +869,23 @@ mod tests {
         assert_eq!(tokens[0].algorithm, "SHA256");
         assert_eq!(tokens[0].period, 60);
         assert_eq!(tokens[0].digits, 8);
+    }
+
+    #[test]
+    fn import_uri_accepts_case_variants_hyphenated_algorithms_and_empty_optional_params() {
+        let tokens = parse_import(
+            b"  OTPAUTH://TOTP/Acme%3A%20alice?Secret=gezd-gnbv%20gy3t%20qojq===&Issuer=Acme&Algorithm=SHA-256&Digits=&Period=  ",
+            None,
+            "otp.txt",
+        )
+        .unwrap();
+        assert_eq!(tokens.len(), 1);
+        assert_eq!(tokens[0].kind, "totp");
+        assert_eq!(tokens[0].issuer, "Acme");
+        assert_eq!(tokens[0].name, "alice");
+        assert_eq!(tokens[0].algorithm, "SHA256");
+        assert_eq!(tokens[0].digits, 6);
+        assert_eq!(tokens[0].period, 30);
     }
 
     #[test]
