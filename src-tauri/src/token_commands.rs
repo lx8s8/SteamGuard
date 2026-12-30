@@ -709,7 +709,10 @@ mod private_tests {
         let quick = QuickAccess::new(&dir);
         quick.set("preview", true).unwrap();
         quick
-            .enter(crate::quick_access::load_preview(&vault.path, &key).unwrap())
+            .enter_with_key(
+                crate::quick_access::load_preview(&vault.path, &key).unwrap(),
+                zeroize::Zeroizing::new(key),
+            )
             .unwrap();
         let visible = serde_json::to_string(&quick.tokens(&vault.path, 123456).unwrap()).unwrap();
         for text in [

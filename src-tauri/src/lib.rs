@@ -230,8 +230,9 @@ async fn vault_unlock(
         }
         restore_unlocked(&s, &mut v)?;
     }
+    let cached_key = q.take_cached_key();
     q.clear();
-    refresh_device_preview(&app, &s, &q);
+    refresh_device_preview(&app, &s, &q, cached_key);
     Ok(())
 }
 fn restore_unlocked(s: &AppState, v: &mut vault::Vault) -> Result<(), String> {
@@ -255,21 +256,56 @@ fn restore_unlocked(s: &AppState, v: &mut vault::Vault) -> Result<(), String> {
     }
     Ok(())
 }
-fn refresh_device_preview(app: &tauri::AppHandle, s: &AppState, q: &quick_access::QuickAccess) {
+fn refresh_device_preview(
+    app: &tauri::AppHandle,
+    s: &AppState,
+    q: &quick_access::QuickAccess,
+    cached_key: Option<Zeroizing<[u8; 32]>>,
+) {
     if !q.preferences().is_ok_and(|p| p.preview_enabled) {
         return;
     }
     let epoch = s.epoch.load(Ordering::SeqCst);
-    if let Ok(value) = app.secure_access().read("preview") {
-        let value = Zeroizing::new(value);
-        if let Ok(key) = quick_access::read_key(&value) {
-            if let Ok(mut vault) = s.vault() {
-                if epoch == s.epoch.load(Ordering::SeqCst) && vault.data.is_some() {
-                    let _ = vault.preview_key(Some(key));
-                }
+    // 优先复用当前活跃预览会话已读取的密钥，避免解锁时再次读取系统钥匙串。
+    let existing = cached_key.or_else(|| {
+        app.secure_access()
+            .read("preview")
+            .ok()
+            .map(Zeroizing::new)
+            .and_then(|value| quick_access::read_key(&value).ok())
+    });
+    let key = existing.or_else(|| rebuild_device_preview_key(app, s, epoch));
+    if let Some(key) = key {
+        if let Ok(mut vault) = s.vault() {
+            if epoch == s.epoch.load(Ordering::SeqCst) && vault.data.is_some() {
+                let _ = vault.preview_key(Some(key));
             }
         }
     }
+}
+/// 在已完整解锁保险库的前提下，若原有预览密钥因应用更新（如 macOS ad-hoc 签名变更）
+/// 而无法读取，静默清理旧钥匙串条目并重建属于当前版本的新预览密钥。
+fn rebuild_device_preview_key(
+    app: &tauri::AppHandle,
+    s: &AppState,
+    epoch: u64,
+) -> Option<Zeroizing<[u8; 32]>> {
+    use base64::Engine;
+    if epoch != s.epoch.load(Ordering::SeqCst) {
+        return None;
+    }
+    let key = quick_access::new_key();
+    let encoded = Zeroizing::new(base64::engine::general_purpose::STANDARD.encode(key.as_ref()));
+    app.secure_access().remove("preview").ok()?;
+    if epoch != s.epoch.load(Ordering::SeqCst) {
+        return None;
+    }
+    app.secure_access().write("preview", &encoded).ok()?;
+    if epoch != s.epoch.load(Ordering::SeqCst) {
+        let _ = app.secure_access().remove("preview");
+        return None;
+    }
+    Some(key)
 }
 #[tauri::command]
 async fn quick_capabilities(
@@ -369,8 +405,9 @@ async fn quick_biometric_unlock(
         v.unlock_credential(&credential)?;
         restore_unlocked(&s, &mut v)?;
     }
+    let cached_key = q.take_cached_key();
     q.clear();
-    refresh_device_preview(&app, &s, &q);
+    refresh_device_preview(&app, &s, &q, cached_key);
     Ok(())
 }
 #[tauri::command]
@@ -390,7 +427,8 @@ async fn quick_preview_enter(
     if epoch != s.epoch.load(Ordering::SeqCst) || v.data.is_some() {
         return Err("访问状态已改变，请重试".into());
     }
-    q.enter(quick_access::load_preview(&v.path, &key)?)
+    let snapshot = quick_access::load_preview(&v.path, &key)?;
+    q.enter_with_key(snapshot, key)
 }
 #[tauri::command(async)]
 fn quick_preview_tokens(

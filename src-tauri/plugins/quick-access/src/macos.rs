@@ -50,6 +50,7 @@ impl Desktop {
         })
     }
     pub fn write(&self, slot: &str, data: &str) -> Result<(), String> {
+        let is_preview = slot == "preview";
         let slot = checked_slot(slot)?;
         super::validate_data(data)?;
         let status = unsafe {
@@ -60,9 +61,10 @@ impl Desktop {
                 data.len(),
             )
         };
-        map_status(status, false)
+        map_status(status, false, is_preview)
     }
     pub fn read(&self, slot: &str, prompt: &Prompt) -> Result<String, String> {
+        let is_preview = slot == "preview";
         let slot = checked_slot(slot)?;
         let reason = CString::new(prompt.reason.as_str()).map_err(|_| "设备认证提示文本无效")?;
         let fallback =
@@ -80,8 +82,8 @@ impl Desktop {
             )
         };
         if status != 0 {
-            // The bridge leaves no returned allocation on failure.
-            map_status(status, true)?;
+            // 原生桥接失败时不会留下待释放缓冲区。
+            map_status(status, true, is_preview)?;
             return Err("设备密钥不可用，请使用主密码解锁".into());
         }
         if bytes.is_null() || length == 0 || length > 16384 {
@@ -97,24 +99,53 @@ impl Desktop {
             .map_err(|_| "设备密钥不可用，请使用主密码解锁".into())
     }
     pub fn remove(&self, slot: &str) -> Result<(), String> {
+        let is_preview = slot == "preview";
         let slot = checked_slot(slot)?;
         let status =
             unsafe { steamguard_mac_access_remove(self.namespace.as_ptr(), slot.as_ptr()) };
-        map_status(status, false)
+        map_status(status, false, is_preview)
     }
 }
 fn checked_slot(slot: &str) -> Result<CString, String> {
     super::validate_slot(slot)?;
     CString::new(slot).map_err(|_| "未知的解锁选项".into())
 }
-fn map_status(status: i32, reading: bool) -> Result<(), String> {
+fn map_status(status: i32, reading: bool, is_preview: bool) -> Result<(), String> {
     match status {
         0 => Ok(()),
         -34018 => Err("此 macOS 构建尚未配置钥匙串签名授权，请使用主密码或免密码预览。".into()),
-        -128 | -25293 | -25300 if reading => Err(
+        -128 | -25293 | -25300 | -25308 if reading && is_preview => {
+            Err("预览密钥已失效，请用主密码解锁".into())
+        }
+        -128 | -25293 | -25300 | -25308 if reading => Err(
             "验证已取消或设备密钥不可用，请使用主密码解锁；更改系统生物特征后需重新启用。".into(),
         ),
+        _ if reading && is_preview => Err("预览密钥已失效，请用主密码解锁".into()),
         _ if reading => Err("设备密钥不可用，请使用主密码解锁".into()),
         _ => Err("无法保存或清除设备密钥，请检查系统钥匙串并重试。".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::map_status;
+
+    #[test]
+    fn preview_and_biometric_status_messages_are_distinct() {
+        assert!(map_status(0, true, true).is_ok());
+        for code in [-128, -25293, -25300, -25308] {
+            assert_eq!(
+                map_status(code, true, true).unwrap_err(),
+                "预览密钥已失效，请用主密码解锁"
+            );
+            assert_eq!(
+                map_status(code, true, false).unwrap_err(),
+                "验证已取消或设备密钥不可用，请使用主密码解锁；更改系统生物特征后需重新启用。"
+            );
+        }
+        assert_eq!(
+            map_status(-34018, false, false).unwrap_err(),
+            "此 macOS 构建尚未配置钥匙串签名授权，请使用主密码或免密码预览。"
+        );
     }
 }

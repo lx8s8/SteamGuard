@@ -32,6 +32,9 @@ pub struct QuickAccess {
     path: PathBuf,
     preferences: Mutex<Preferences>,
     preview: Mutex<Option<Snapshot>>,
+    // 仅在当前活跃预览会话期间缓存已读出的预览密钥，供紧随其后的解锁复用，
+    // 避免重复访问系统钥匙串；离开预览或锁定时立即清零销毁。
+    preview_key: Mutex<Option<Zeroizing<[u8; 32]>>>,
     busy: AtomicBool,
 }
 pub struct AccessLease<'a>(&'a AtomicBool);
@@ -51,6 +54,7 @@ impl QuickAccess {
             path,
             preferences: Mutex::new(preferences),
             preview: Mutex::new(None),
+            preview_key: Mutex::new(None),
             busy: AtomicBool::new(false),
         }
     }
@@ -89,10 +93,21 @@ impl QuickAccess {
         if let Ok(mut p) = self.preview.lock() {
             *p = None;
         }
+        if let Ok(mut k) = self.preview_key.lock() {
+            *k = None;
+        }
     }
-    pub fn enter(&self, snapshot: Snapshot) -> Result<(), String> {
+    pub fn enter_with_key(
+        &self,
+        snapshot: Snapshot,
+        key: Zeroizing<[u8; 32]>,
+    ) -> Result<(), String> {
         *self.preview.lock().map_err(|_| "预览不可用")? = Some(snapshot);
+        *self.preview_key.lock().map_err(|_| "预览不可用")? = Some(key);
         Ok(())
+    }
+    pub fn take_cached_key(&self) -> Option<Zeroizing<[u8; 32]>> {
+        self.preview_key.lock().ok().and_then(|mut k| k.take())
     }
     pub fn codes(
         &self,
@@ -103,6 +118,9 @@ impl QuickAccess {
         let snapshot = preview.as_ref().ok_or("请先进入令牌预览")?;
         if !self.preferences()?.preview_enabled || snapshot.vault_hash != vault_hash(vault_path)? {
             *preview = None;
+            if let Ok(mut k) = self.preview_key.lock() {
+                *k = None;
+            }
             return Err("令牌库已更新，请解锁后刷新预览".into());
         }
         let codes = snapshot
@@ -142,6 +160,9 @@ impl QuickAccess {
         let snapshot = preview.as_ref().ok_or("请先进入令牌预览")?;
         if !self.preferences()?.preview_enabled || snapshot.vault_hash != vault_hash(vault_path)? {
             *preview = None;
+            if let Ok(mut k) = self.preview_key.lock() {
+                *k = None;
+            }
             return Err("令牌库已更新，请解锁后刷新预览".into());
         }
         snapshot
@@ -382,14 +403,23 @@ mod tests {
         assert!(load_preview(&path, &[9; 32]).is_err());
         let q = QuickAccess::new(&dir);
         q.set("preview", true).unwrap();
-        q.enter(snapshot).unwrap();
+        q.enter_with_key(snapshot, key.clone()).unwrap();
         let views = q.tokens(&path, 1_700_000_000).unwrap();
         assert_eq!(views.len(), 1);
         assert_eq!(views[0].icon.as_deref(), Some("brand:steam"));
         assert!(!views[0].logged_in && !views[0].has_identity_secret);
+        assert_eq!(q.take_cached_key().as_deref(), Some(&*key));
+        assert!(q.take_cached_key().is_none());
+        let snapshot_again = load_preview(&path, &key).unwrap();
+        q.enter_with_key(snapshot_again, key.clone()).unwrap();
+        q.clear();
+        assert!(q.take_cached_key().is_none());
+        let snapshot_stale = load_preview(&path, &key).unwrap();
+        q.enter_with_key(snapshot_stale, key.clone()).unwrap();
         fs::write(&path, b"new vault version").unwrap();
         assert!(q.tokens(&path, 1_700_000_000).is_err());
         assert!(!q.active());
+        assert!(q.take_cached_key().is_none());
         assert!(load_preview(&path, &key).is_err());
         fs::remove_dir_all(dir).unwrap();
     }

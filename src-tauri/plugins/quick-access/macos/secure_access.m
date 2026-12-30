@@ -1,12 +1,81 @@
-// Native Keychain access. Biometric protection is enforced by securityd on the
-// stored item itself, never by a separate success flag in application memory.
+// 原生钥匙串访问。生物认证约束由 securityd 直接施加在存储条目本身，
+// 绝不依赖应用内存中的独立布尔标记；免密码预览槽位采用非交互登录钥匙串访问，
+// 避免 ad-hoc 签名更新后因 CDHash 变化反复弹出系统钥匙串密码框。
 #import <Foundation/Foundation.h>
 #import <LocalAuthentication/LocalAuthentication.h>
 #import <Security/Security.h>
 #import <Security/SecTask.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+
+static pthread_mutex_t legacyKeychainLock = PTHREAD_MUTEX_INITIALIZER;
+
+// 仅在访问传统登录钥匙串（preview 槽位）期间加锁临时禁止系统 UI 弹窗，
+// 完成后恢复原状，不影响 Data Protection Keychain 的 Touch ID 认证流程。
+static OSStatus runWithoutKeychainUI(OSStatus (^operation)(void)) {
+    pthread_mutex_lock(&legacyKeychainLock);
+    Boolean previous = true;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    OSStatus getStatus = SecKeychainGetUserInteractionAllowed(&previous);
+    SecKeychainSetUserInteractionAllowed(false);
+    OSStatus status = operation();
+    SecKeychainSetUserInteractionAllowed(getStatus == errSecSuccess ? previous : true);
+#pragma clang diagnostic pop
+    pthread_mutex_unlock(&legacyKeychainLock);
+    return status;
+}
+
+// 使用条目引用删除旧版 ad-hoc 签名创建的传统登录钥匙串条目。
+// 跨签名直接调用 SecItemDelete 可能返回 errSecInvalidOwnerEdit (-25244)，
+// 通过 kSecReturnRef 取出引用并调用 SecKeychainItemDelete 可在不读取密文、
+// 不触发系统弹窗的前提下完成清理。
+static OSStatus deleteLegacyItemsWithoutUI(NSDictionary *query) {
+    return runWithoutKeychainUI(^OSStatus(void) {
+        OSStatus status = SecItemDelete((__bridge CFDictionaryRef)query);
+        if (status == errSecSuccess || status == errSecItemNotFound) {
+            return errSecSuccess;
+        }
+        NSMutableDictionary *refQuery = [query mutableCopy];
+        refQuery[(__bridge id)kSecReturnRef] = @YES;
+        refQuery[(__bridge id)kSecMatchLimit] = (__bridge id)kSecMatchLimitAll;
+        CFTypeRef matches = NULL;
+        OSStatus findStatus = SecItemCopyMatching((__bridge CFDictionaryRef)refQuery, &matches);
+        if (findStatus == errSecItemNotFound) {
+            return errSecSuccess;
+        }
+        if (findStatus != errSecSuccess || !matches) {
+            if (matches) CFRelease(matches);
+            return status;
+        }
+        OSStatus deleteStatus = errSecSuccess;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        if (CFGetTypeID(matches) == CFArrayGetTypeID()) {
+            CFArrayRef items = (CFArrayRef)matches;
+            CFIndex count = CFArrayGetCount(items);
+            for (CFIndex i = 0; i < count; i++) {
+                SecKeychainItemRef item = (SecKeychainItemRef)CFArrayGetValueAtIndex(items, i);
+                OSStatus itemStatus = SecKeychainItemDelete(item);
+                if (itemStatus != errSecSuccess && itemStatus != errSecItemNotFound) {
+                    deleteStatus = itemStatus;
+                }
+            }
+        } else if (CFGetTypeID(matches) == SecKeychainItemGetTypeID()) {
+            OSStatus itemStatus = SecKeychainItemDelete((SecKeychainItemRef)matches);
+            if (itemStatus != errSecSuccess && itemStatus != errSecItemNotFound) {
+                deleteStatus = itemStatus;
+            }
+        } else {
+            deleteStatus = status;
+        }
+#pragma clang diagnostic pop
+        CFRelease(matches);
+        return deleteStatus;
+    });
+}
 
 static BOOL hasDataProtectionIdentity(void) {
     SecTaskRef task = SecTaskCreateFromSelf(kCFAllocatorDefault);
@@ -71,11 +140,15 @@ int32_t steamguard_mac_access_write(const char *nameSpace, const char *slot,
             CFRelease(control);
             query[(__bridge id)kSecAttrSynchronizable] = @NO;
         }
-        // Rust removed the previous entry first. Refuse accidental replacement;
-        // SecItemUpdate must never weaken an existing access-control object.
+        // Rust 侧会先删除旧条目。拒绝隐式覆盖，确保不会削弱既有的访问控制对象。
         NSData *value = [NSData dataWithBytesNoCopy:(void *)bytes length:length freeWhenDone:NO];
         query[(__bridge id)kSecValueData] = value;
-        return SecItemAdd((__bridge CFDictionaryRef)query, NULL);
+        if (biometric) {
+            return SecItemAdd((__bridge CFDictionaryRef)query, NULL);
+        }
+        return runWithoutKeychainUI(^OSStatus(void) {
+            return SecItemAdd((__bridge CFDictionaryRef)query, NULL);
+        });
     }
 }
 
@@ -88,18 +161,27 @@ int32_t steamguard_mac_access_read(const char *nameSpace, const char *slot,
         *length = 0;
         NSMutableDictionary *query = baseQuery(nameSpace, slot);
         if (!query) return errSecParam;
-        LAContext *context = [[LAContext alloc] init];
-        context.touchIDAuthenticationAllowableReuseDuration = 0;
-        context.localizedReason = reason ? [NSString stringWithUTF8String:reason] : @"Unlock SteamGuard";
-        context.localizedFallbackTitle = fallback ? [NSString stringWithUTF8String:fallback] : @"";
-        // A new context per read ensures one unlock cannot authorize subsequent
-        // reads. No device-passcode OR constraint is attached to biometric items.
-        query[(__bridge id)kSecUseAuthenticationContext] = context;
+        BOOL biometric = strcmp(slot, "biometric") == 0;
         query[(__bridge id)kSecReturnData] = @YES;
         query[(__bridge id)kSecMatchLimit] = (__bridge id)kSecMatchLimitOne;
-        CFTypeRef value = NULL;
-        OSStatus status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &value);
-        [context invalidate];
+        __block CFTypeRef value = NULL;
+        OSStatus status = errSecParam;
+        if (biometric) {
+            LAContext *context = [[LAContext alloc] init];
+            context.touchIDAuthenticationAllowableReuseDuration = 0;
+            context.localizedReason = reason ? [NSString stringWithUTF8String:reason] : @"Unlock SteamGuard";
+            context.localizedFallbackTitle = fallback ? [NSString stringWithUTF8String:fallback] : @"";
+            // 每次读取生物认证条目均使用全新 LAContext，确保单次解锁不会被后续读取复用。
+            query[(__bridge id)kSecUseAuthenticationContext] = context;
+            status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &value);
+            [context invalidate];
+        } else {
+            // 预览槽位使用传统登录钥匙串，不附加 LAContext 且禁用系统交互弹窗，
+            // 避免 ad-hoc 更新后反复弹出登录钥匙串密码框。
+            status = runWithoutKeychainUI(^OSStatus(void) {
+                return SecItemCopyMatching((__bridge CFDictionaryRef)query, &value);
+            });
+        }
         if (status != errSecSuccess || !value) {
             if (value) CFRelease(value);
             return status == errSecSuccess ? errSecDecode : status;
@@ -128,6 +210,9 @@ int32_t steamguard_mac_access_remove(const char *nameSpace, const char *slot) {
     @autoreleasepool {
         NSMutableDictionary *query = baseQuery(nameSpace, slot);
         if (!query) return errSecParam;
+        if (strcmp(slot, "biometric") != 0) {
+            return deleteLegacyItemsWithoutUI(query);
+        }
         OSStatus status = SecItemDelete((__bridge CFDictionaryRef)query);
         return status == errSecItemNotFound ? errSecSuccess : status;
     }
